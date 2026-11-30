@@ -96,24 +96,24 @@ analysis forces on you.
 
 ### State and inputs
 
-$$
+```math
 \mathbf{x} = \begin{bmatrix} p_E & p_N & \psi & v_x & v_y & b_g & b_{ax} & b_{ay} & s_w \end{bmatrix}^\top,
 \qquad
 \mathbf{u} = \begin{bmatrix} \omega_m & a_{xm} & a_{ym} \end{bmatrix}^\top
-$$
+```
 
-$p_E, p_N$ is the position in a local East-North-Up frame (exact WGS84 to ENU conversion),
-$\psi$ the heading (0 = East, counter-clockwise), $v_x, v_y$ the body-frame forward and left
-velocity, $b_g, b_{ax}, b_{ay}$ the IMU biases and $s_w$ the wheel-speed scale factor. The
-**sideslip angle** is $\beta = \operatorname{atan2}(v_y, v_x)$.
+$`p_E, p_N`$ is the position in a local East-North-Up frame (exact WGS84 to ENU conversion),
+$`\psi`$ the heading (0 = East, counter-clockwise), $`v_x, v_y`$ the body-frame forward and left
+velocity, $`b_g, b_{ax}, b_{ay}`$ the IMU biases and $`s_w`$ the wheel-speed scale factor. The
+**sideslip angle** is $`\beta = \operatorname{atan2}(v_y, v_x)`$.
 
 ### Process model
 
 The IMU is treated as a control input. An accelerometer measures specific force in the
 rotating body frame, so the body-frame velocity derivative carries the transport term
-$\boldsymbol{\omega} \times \mathbf{v}$. With $\omega = \omega_m - b_g$:
+$`\boldsymbol{\omega} \times \mathbf{v}`$. With $`\omega = \omega_m - b_g`$:
 
-$$
+```math
 \begin{aligned}
 \dot p_E &= v_x\cos\psi - v_y\sin\psi \\
 \dot p_N &= v_x\sin\psi + v_y\cos\psi \\
@@ -122,18 +122,18 @@ $$
 \dot v_y &= (a_{ym} - b_{ay}) - \omega\, v_x \\
 \dot b_g &= w_g, \quad \dot b_{ax} = w_{a}, \quad \dot b_{ay} = w_{a}, \quad \dot s_w = w_s
 \end{aligned}
-$$
+```
 
 The biases and scale factor are random walks. Discretisation is a midpoint (RK2) step with
 zero-order hold on the IMU sample, at the IMU rate (about 100 Hz, with jitter handled through
-the real $\Delta t$).
+the real $`\Delta t`$).
 
 ### Jacobians
 
-Writing the continuous dynamics as $\dot{\mathbf x} = f(\mathbf x, \mathbf u)$, the non-zero
-entries of $A = \partial f / \partial \mathbf x$ are
+Writing the continuous dynamics as $`\dot{\mathbf x} = f(\mathbf x, \mathbf u)`$, the non-zero
+entries of $`A = \partial f / \partial \mathbf x`$ are
 
-$$
+```math
 \begin{aligned}
 \frac{\partial \dot p_E}{\partial(\psi, v_x, v_y)} &= (-v_x\sin\psi - v_y\cos\psi,\ \cos\psi,\ -\sin\psi) \\
 \frac{\partial \dot p_N}{\partial(\psi, v_x, v_y)} &= (v_x\cos\psi - v_y\sin\psi,\ \sin\psi,\ \cos\psi) \\
@@ -141,31 +141,31 @@ $$
 \frac{\partial \dot v_x}{\partial(v_y, b_g, b_{ax})} &= (\omega,\ -v_y,\ -1) \\
 \frac{\partial \dot v_y}{\partial(v_x, b_g, b_{ay})} &= (-\omega,\ v_x,\ -1)
 \end{aligned}
-$$
+```
 
-and $B = \partial f / \partial \mathbf u$ has $\partial\dot\psi/\partial\omega_m = 1$,
-$\partial\dot v_x/\partial(\omega_m, a_{xm}) = (v_y, 1)$ and
-$\partial\dot v_y/\partial(\omega_m, a_{ym}) = (-v_x, 1)$.
-For the RK2 step $\mathbf x_{k+1} = \mathbf x_k + \Delta t\, f(\mathbf x_m)$ with
-$\mathbf x_m = \mathbf x_k + \tfrac{\Delta t}{2} f(\mathbf x_k)$, the chain rule gives the exact
+and $`B = \partial f / \partial \mathbf u`$ has $`\partial\dot\psi/\partial\omega_m = 1`$,
+$`\partial\dot v_x/\partial(\omega_m, a_{xm}) = (v_y, 1)`$ and
+$`\partial\dot v_y/\partial(\omega_m, a_{ym}) = (-v_x, 1)`$.
+For the RK2 step $`\mathbf x_{k+1} = \mathbf x_k + \Delta t\, f(\mathbf x_m)`$ with
+$`\mathbf x_m = \mathbf x_k + \tfrac{\Delta t}{2} f(\mathbf x_k)`$, the chain rule gives the exact
 discrete Jacobian
 
-$$
+```math
 F_k = I + \Delta t\, A(\mathbf x_m)\left(I + \tfrac{\Delta t}{2} A(\mathbf x_k)\right),
-$$
+```
 
-which the tests check against central finite differences to $10^{-7}$.
+which the tests check against central finite differences to $`10^{-7}`$.
 
 ### Process noise
 
-IMU white noise enters through $B$; model error and the random walks enter directly:
+IMU white noise enters through $`B`$; model error and the random walks enter directly:
 
-$$
+```math
 Q_k = \left( B\, S_u\, B^\top + \operatorname{diag}(q_p, q_p, q_\psi, q_{vx}, q_{vy}, q_{bg}, q_{ba}, q_{ba}, q_s) \right) \Delta t ,
-$$
+```
 
-where $S_u$ is the IMU power spectral density (per-sample variance divided by the sample rate,
-so the discretisation stays correct if $\Delta t$ jitters). The $q_p, q_\psi, q_{vx}, q_{vy}$
+where $`S_u`$ is the IMU power spectral density (per-sample variance divided by the sample rate,
+so the discretisation stays correct if $`\Delta t`$ jitters). The $`q_p, q_\psi, q_{vx}, q_{vy}`$
 **model-error terms** are what the consistency analysis below is about.
 
 ### Observation models
@@ -173,41 +173,41 @@ so the discretisation stays correct if $\Delta t$ jitters). The $q_p, q_\psi, q_
 GNSS gives ENU position and Doppler velocity; the wheel encoder gives a scaled longitudinal
 speed:
 
-$$
+```math
 h_{\text{GNSS}}(\mathbf x) = \begin{bmatrix} p_E \\ p_N \\ v_x\cos\psi - v_y\sin\psi \\ v_x\sin\psi + v_y\cos\psi \end{bmatrix},
 \qquad
 h_{\text{wheel}}(\mathbf x) = s_w\, v_x
-$$
+```
 
 **Observability, informally.** GNSS velocity alone only gives the *course over ground*
-$\psi + \beta$, not $\psi$ and $\beta$ separately. They are pulled apart by the IMU: a wrong
-split predicts a lateral acceleration $\dot v_y + \omega v_x$ that the accelerometer
+$`\psi + \beta`$, not $`\psi`$ and $`\beta`$ separately. They are pulled apart by the IMU: a wrong
+split predicts a lateral acceleration $`\dot v_y + \omega v_x`$ that the accelerometer
 contradicts. The gyro bias becomes observable through the heading drift between GNSS updates,
-the accelerometer biases through the velocity drift, and $s_w$ because GNSS fixes $v_x$ while
-the wheel measures $s_w v_x$. When the car stops, heading becomes unobservable, so the
+the accelerometer biases through the velocity drift, and $`s_w`$ because GNSS fixes $`v_x`$ while
+the wheel measures $`s_w v_x`$. When the car stops, heading becomes unobservable, so the
 filters initialise on the first GNSS fix faster than 2 m/s.
 
 ## Filters
 
-**EKF.** Predict: $\hat{\mathbf x}^- = f_d(\hat{\mathbf x}, \mathbf u)$,
-$P^- = F P F^\top + Q$. Update with innovation
-$\boldsymbol\nu = \mathbf z - h(\hat{\mathbf x}^-)$, $S = H P^- H^\top + R$,
-$K = P^- H^\top S^{-1}$, and the **Joseph form**
-$P = (I - KH) P^- (I - KH)^\top + K R K^\top$, which stays symmetric positive definite under
-round-off, unlike $(I - KH)P^-$.
+**EKF.** Predict: $`\hat{\mathbf x}^- = f_d(\hat{\mathbf x}, \mathbf u)`$,
+$`P^- = F P F^\top + Q`$. Update with innovation
+$`\boldsymbol\nu = \mathbf z - h(\hat{\mathbf x}^-)`$, $`S = H P^- H^\top + R`$,
+$`K = P^- H^\top S^{-1}`$, and the **Joseph form**
+$`P = (I - KH) P^- (I - KH)^\top + K R K^\top`$, which stays symmetric positive definite under
+round-off, unlike $`(I - KH)P^-`$.
 
-**UKF.** Van der Merwe scaled sigma points ($2n+1 = 19$, $\alpha = 0.5$, $\beta = 2$,
-$\kappa = 0$) pushed through the same vectorised $f_d$ and $h$. Heading needs care: the mean
+**UKF.** Van der Merwe scaled sigma points ($`2n+1 = 19`$, $`\alpha = 0.5`$, $`\beta = 2`$,
+$`\kappa = 0`$) pushed through the same vectorised $`f_d`$ and $`h`$. Heading needs care: the mean
 of the sigma points uses a weighted **circular mean**
-$\bar\psi = \operatorname{atan2}(\sum w_i \sin\psi_i, \sum w_i \cos\psi_i)$, and every
-deviation is wrapped to $[-\pi, \pi)$. Without this, two sigma points at $\pm 179°$ average to
-$0°$.
+$`\bar\psi = \operatorname{atan2}(\sum w_i \sin\psi_i, \sum w_i \cos\psi_i)`$, and every
+deviation is wrapped to $`[-\pi, \pi)`$. Without this, two sigma points at $`\pm 179°`$ average to
+$`0°`$.
 
 **RTS smoother.** For offline analysis (the post-session case), a backward pass over the EKF
 uses every measurement, past and future:
-$C_k = P_k F_{k+1}^\top (P^-_{k+1})^{-1}$,
-$\hat{\mathbf x}^s_k = \hat{\mathbf x}_k + C_k(\hat{\mathbf x}^s_{k+1} - \hat{\mathbf x}^-_{k+1})$,
-$P^s_k = P_k + C_k (P^s_{k+1} - P^-_{k+1}) C_k^\top$.
+$`C_k = P_k F_{k+1}^\top (P^-_{k+1})^{-1}`$,
+$`\hat{\mathbf x}^s_k = \hat{\mathbf x}_k + C_k(\hat{\mathbf x}^s_{k+1} - \hat{\mathbf x}^-_{k+1})`$,
+$`P^s_k = P_k + C_k (P^s_{k+1} - P^-_{k+1}) C_k^\top`$.
 
 ## Consistency: does the filter know how wrong it is?
 
@@ -216,21 +216,21 @@ and a downstream controller or strategist cannot trust its error bars. The stand
 (Bar-Shalom, Li, Kirubarajan, *Estimation with Applications to Tracking and Navigation*,
 ch. 5) is:
 
-* **NEES** $\epsilon_k = \tilde{\mathbf x}_k^\top P_k^{-1} \tilde{\mathbf x}_k$ with
-  $\tilde{\mathbf x}_k = \mathbf x_k - \hat{\mathbf x}_k$. If the filter is consistent,
-  $\epsilon_k \sim \chi^2_n$, so its average over $N$ Monte Carlo runs must fall inside
-  $[\chi^2_{nN}(0.025),\ \chi^2_{nN}(0.975)]/N$. For $n = 9$ and $N = 50$ that is
+* **NEES** $`\epsilon_k = \tilde{\mathbf x}_k^\top P_k^{-1} \tilde{\mathbf x}_k`$ with
+  $`\tilde{\mathbf x}_k = \mathbf x_k - \hat{\mathbf x}_k`$. If the filter is consistent,
+  $`\epsilon_k \sim \chi^2_n`$, so its average over $`N`$ Monte Carlo runs must fall inside
+  $`[\chi^2_{nN}(0.025),\ \chi^2_{nN}(0.975)]/N`$. For $`n = 9`$ and $`N = 50`$ that is
   [7.86, 10.21].
-* **NIS** $\boldsymbol\nu^\top S^{-1} \boldsymbol\nu \sim \chi^2_m$, which needs no ground
+* **NIS** $`\boldsymbol\nu^\top S^{-1} \boldsymbol\nu \sim \chi^2_m`$, which needs no ground
   truth and is the check you can run on a real car.
 
 ![NEES](docs/figures/nees.png)
 
-The right panel is what you get by building $Q$ from the IMU datasheet alone: an ANEES of 137,
+The right panel is what you get by building $`Q`$ from the IMU datasheet alone: an ANEES of 137,
 so the filter believes it is about 15 times more accurate than it is. Its position is also
 worse (0.67 m vs 0.46 m), because an overconfident filter under-weights GNSS. The left panel
-adds the four model-error densities ($q_p = 0.2$ m/sqrt(s), $q_\psi = 0.003$ rad/sqrt(s),
-$q_{vx} = 0.03$, $q_{vy} = 0.1$ m/s/sqrt(s)), chosen by looking at the per-state NEES:
+adds the four model-error densities ($`q_p = 0.2`$ m/sqrt(s), $`q_\psi = 0.003`$ rad/sqrt(s),
+$`q_{vx} = 0.03`$, $`q_{vy} = 0.1`$ m/s/sqrt(s)), chosen by looking at the per-state NEES:
 
 | filter / tuning | `p_E` | `p_N` | `psi` | `v_x` | `v_y` | `b_g` | `b_ax` | `b_ay` | `s_w` |
 |---|---|---|---|---|---|---|---|---|---|
@@ -238,12 +238,12 @@ $q_{vx} = 0.03$, $q_{vy} = 0.1$ m/s/sqrt(s)), chosen by looking at the per-state
 | UKF, tuned | 0.71 | 0.83 | 1.69 | 0.66 | 1.12 | 0.21 | 0.74 | 0.05 | 1.09 |
 | EKF, naive Q | 7.01 | 15.78 | 34.47 | 4.73 | 23.95 | 2.57 | 6.98 | 3.94 | 2.47 |
 
-Reading this table is the actual tuning work. With naive $Q$, heading (34) and lateral
+Reading this table is the actual tuning work. With naive $`Q`$, heading (34) and lateral
 velocity (24) are the most overconfident states, which points at the lateral dynamics and
 road grade that a planar model cannot represent. After tuning, most states sit near 1, the
 heading stays mildly overconfident (1.7) and two bias states are conservative (gyro 0.21,
 lateral accelerometer 0.05). The spikes above the band line up with the
-sharpest corners of the lap, where the kinematic model is most wrong: a time-varying $Q$
+sharpest corners of the lap, where the kinematic model is most wrong: a time-varying $`Q`$
 (scheduled on lateral acceleration) is the obvious next step. The smoother's average of 9.0
 looks perfect but is not: its heading NEES is 3.8, so the backward pass amplifies the
 filter's heading under-modelling. A single aggregate number can hide this; the per-state view
@@ -287,7 +287,7 @@ fix faster than 2 m/s, because heading is unobservable from GNSS while the car i
 ### EKF vs UKF under large initial heading error
 
 The textbook argument for the UKF is that it handles strong non-linearity better. Heading is
-where this model is most non-linear ($\cos\psi$, $\sin\psi$ in both the dynamics and the GNSS
+where this model is most non-linear ($`\cos\psi`$, $`\sin\psi`$ in both the dynamics and the GNSS
 velocity), so this study starts both filters with a heading error from 0 to 170 deg, tells
 them their true initial uncertainty, and degrades GNSS to 1 Hz, 3 m, 0.5 m/s (20 runs each,
 first 60 s of drive 0033):
@@ -297,15 +297,15 @@ first 60 s of drive 0033):
 * Up to 90 deg both filters converge in 5 to 6 s.
 * At 150 and 170 deg the UKF converges about 3x faster (8 s vs 25 s at 150 deg) and diverges
   less often at 170 deg (35 % vs 50 %). This is the expected benefit.
-* **At 120 deg the UKF fails in every run.** With $\alpha = 0.5$ the sigma points sit at
-  $\pm\sqrt{n+\lambda}\,\sigma = \pm 1.5\,\sigma$, so a 120 deg standard deviation puts the
-  heading sigma points at exactly $\pm 180°$: the same physical angle. The spread collapses,
+* **At 120 deg the UKF fails in every run.** With $`\alpha = 0.5`$ the sigma points sit at
+  $`\pm\sqrt{n+\lambda}\,\sigma = \pm 1.5\,\sigma`$, so a 120 deg standard deviation puts the
+  heading sigma points at exactly $`\pm 180°`$: the same physical angle. The spread collapses,
   the circular mean is undefined and the covariance is wrong from the first step. At 150 deg
-  the points wrap past $\pi$ and the filter still copes.
+  the points wrap past $`\pi`$ and the filter still copes.
 
 So the UKF is not uniformly safer: on a circular state its sigma points can alias. Practical
 fixes are to initialise heading from GNSS course (as `runner.initial_state` does, which keeps
-the error under 5 deg), to choose $\alpha$ so that $\sqrt{n+\lambda}\,\sigma_\psi < \pi$, or
+the error under 5 deg), to choose $`\alpha`$ so that $`\sqrt{n+\lambda}\,\sigma_\psi < \pi`$, or
 to move to a manifold/error-state formulation where the heading uncertainty is always small.
 
 ## Full results
@@ -364,9 +364,9 @@ tests/            35 tests, 92 % coverage
   than estimated. A 3D error-state filter on SO(3) is the natural next step.
 * **Kinematic, not dynamic.** Sideslip comes from kinematics plus GNSS, with no tyre model.
   A single-track (bicycle) model with a Pacejka lateral force and steering input would make
-  $\beta$ observable without GNSS and is what a race-car estimator would add.
+  $`\beta`$ observable without GNSS and is what a race-car estimator would add.
 * **Low-slip data.** KITTI is road driving, with sideslip below 3 deg. Racing at the limit
-  pushes $\beta$ much higher, which is where the EKF/UKF difference grows.
+  pushes $`\beta`$ much higher, which is where the EKF/UKF difference grows.
 * **Simulated sensor errors.** The motion and model mismatch are real; the sensor noise is
   synthetic so that its truth is known. Testing on raw consumer-grade logs (e.g. comma2k19)
   is the next validation step.
