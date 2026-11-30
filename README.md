@@ -305,7 +305,7 @@ first 60 s of drive 0033):
 
 So the UKF is not uniformly safer: on a circular state its sigma points can alias. Practical
 fixes are to initialise heading from GNSS course (as `runner.initial_state` does, which keeps
-the error under 5 deg), to choose $`\alpha`$ so that $`\sqrt{n+\lambda}\,\sigma_\psi < \pi`$, or
+the error under 5 deg), to choose $`\alpha`$ so that $`\sqrt{n+\lambda}\,\sigma_\psi \lt \pi`$, or
 to move to a manifold/error-state formulation where the heading uncertainty is always small.
 
 ## Full results
