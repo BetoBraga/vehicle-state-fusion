@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "statefusion"
+version = "0.1.0"
+description = "Vehicle state estimation (position, heading, velocity, sideslip, sensor biases) by fusing IMU, GNSS and wheel speed with EKF and UKF on real KITTI data."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Roberto Braga" }]
+dependencies = ["numpy>=1.26", "pandas>=2.1", "scipy>=1.11", "matplotlib>=3.8"]
+
+[project.optional-dependencies]
+download = ["remotezip>=0.12"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.10", "pandas-stubs"]
+
+[project.scripts]
+statefusion = "statefusion.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/statefusion"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "SIM", "RUF"]
+# matrix names (H, F, P) follow the estimation literature
+extend-ignore = ["N802", "N806", "RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-q --cov=statefusion --cov-report=term-missing"
